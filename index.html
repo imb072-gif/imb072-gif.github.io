@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주급 자동 계산 (공유용)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: #fafaf8; color: #1c2420; padding: 16px 14px 40px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 20px; color: #0f5e52; margin-bottom: 2px; }
+  .sub { font-size: 13px; color: #5c6a64; margin-bottom: 14px; }
+  .card { background: #fff; border: 1px solid #dde5e1; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .weekcard { border: 2px solid #0f5e52; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .weektitle { font-size: 17px; font-weight: 700; }
+  .badge { display: inline-block; background: #e3efec; color: #0f5e52; font-size: 11px; font-weight: 700; border-radius: 20px; padding: 2px 9px; vertical-align: middle; margin-left: 6px; }
+  .weeksub { font-size: 12.5px; color: #5c6a64; margin-top: 4px; }
+  select { font-size: 14px; padding: 7px 10px; border: 1px solid #c9d4cf; border-radius: 9px; background: #fff; }
+  .notice { font-size: 13px; line-height: 1.55; color: #33413b; }
+  .notice b { color: #0f5e52; }
+  .updrow { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #33413b; margin: 2px 0 12px; flex-wrap: wrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #0f5e52; display: inline-block; }
+  button.refresh { border: 1px solid #c9d4cf; background: #fff; border-radius: 9px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+  .err { color: #b3261e; font-size: 12.5px; }
+  .panel { background: #e3efec; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .panel h2 { font-size: 16px; color: #0f5e52; margin-bottom: 4px; }
+  .panel .desc { font-size: 12.5px; color: #40534b; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  .chip b { font-weight: 700; }
+  .chip span { color: #0f5e52; margin-left: 6px; }
+  .sched { background: #fff; border: 1px solid #dde5e1; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .sched h2 { font-size: 16px; margin-bottom: 10px; }
+  .sched h2 span { color: #5c6a64; font-size: 13px; font-weight: 400; margin-left: 8px; }
+  .srow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #eef2f0; font-size: 14px; gap: 8px; flex-wrap: wrap; }
+  .srow:first-of-type { border-top: none; }
+  .stime { color: #5c6a64; font-size: 12.5px; }
+  .st { font-size: 11.5px; font-weight: 700; border-radius: 20px; padding: 3px 10px; white-space: nowrap; }
+  .st-clock { background: #e3efec; color: #0f5e52; }
+  .st-noshow { background: #fbe9e7; color: #b3261e; }
+  .st-up { background: #eef2f0; color: #5c6a64; }
+  .st-done { background: #eef2f0; color: #40534b; }
+  .st-late { background: #fdf3e0; color: #9a6a00; }
+  .st-off { background: #eef2f0; color: #8a968f; }
+  .emp { background: #fff; border: 1px solid #dde5e1; border-radius: 14px; padding: 13px 16px; margin-bottom: 10px; }
+  .emphead { display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 10px; }
+  .empname { font-size: 15.5px; font-weight: 700; }
+  .empbadge { font-size: 11px; background: #eef2f0; color: #40534b; border-radius: 20px; padding: 2px 8px; margin-left: 6px; font-weight: 600; }
+  .emptotal { font-size: 19px; font-weight: 800; color: #0f5e52; white-space: nowrap; }
+  .emprows { font-size: 13px; color: #40534b; margin-top: 7px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .detail { display: none; margin-top: 10px; border-top: 1px solid #eef2f0; padding-top: 8px; }
+  .drow { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: #33413b; gap: 8px; flex-wrap: wrap; }
+  .drow .dh { color: #5c6a64; }
+  .assume { font-size: 11px; background: #fdf3e0; color: #9a6a00; border-radius: 12px; padding: 1px 7px; margin-left: 5px; }
+  .total { background: #0f5e52; color: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .total .t1 { font-size: 13px; opacity: .85; }
+  .total .t2 { font-size: 24px; font-weight: 800; margin: 2px 0 8px; }
+  .total .trow { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
+  .rules { font-size: 12.5px; line-height: 1.65; color: #5c6a64; }
+  .loading { text-align: center; color: #5c6a64; padding: 34px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>주급 자동 계산 — 공유용</h1>
+  <div class="sub">American Deli Cascade · 월요일 ~ 토요일 주급 정산</div>
+  <div id="app"><div class="loading">데이터를 불러오는 중이에요…</div></div>
+</div>
+
+<script>
+// Payroll calc engine — shared by the Google Apps Script page (Page.html)
+// and the local node test. Pure functions, no DOM.
+
+var RATES = {
+  // cents per hour; fri = Friday-business-day rate override
+  "Robin Furby-Williams": { hourly: 1400, fri: 1500 },
+  "Samantha Taylor":      { hourly: 1500 },
+  "Taquesia Wilcox":      { daily: 15000 },
+  "Tateyana Hunter":      { hourly: 1400 },
+  "Tia Thornton":         { hourly: 1200 },
+  "Tiyana Howard":        { hourly: 1700 },
+  "Zoie Walker":          { hourly: 1300 },
+  "Jermya Clay":          { hourly: 1200 },
+  "Ariana Hodge":         { hourly: 1300 }
+};
+var EMP_ORDER = ["Robin Furby-Williams","Samantha Taylor","Taquesia Wilcox",
+  "Tateyana Hunter","Tia Thornton","Tiyana Howard","Zoie Walker","Jermya Clay","Ariana Hodge"];
+
+function round2(x) { return Math.round(x * 100) / 100; }
+
+function punchKey(p) { return p[0] + "|" + p[1] + "|" + p[2]; }
+
+function buildDataset(snapshot, overrides) {
+  var ex = {};
+  (overrides.exclude || []).forEach(function (p) { ex[punchKey(p)] = 1; });
+  var out = [], seen = {};
+  (snapshot.punches || []).forEach(function (p) {
+    var k = punchKey(p);
+    if (!ex[k] && !seen[k]) { seen[k] = 1; out.push(p); }
+  });
+  (overrides.add || []).forEach(function (p) {
+    var k = punchKey(p);
+    if (!seen[k]) { seen[k] = 1; out.push(p); }
+  });
+  return out;
+}
+
+// weekday of a YYYY-MM-DD business date: 0=Sun..6=Sat (TZ-safe)
+function dowOf(dateStr) { return new Date(dateStr + "T12:00:00Z").getUTCDay(); }
+function mondayOf(dateStr) {
+  var d = new Date(dateStr + "T12:00:00Z");
+  var dow = d.getUTCDay(); // Mon=1..Sat=6, Sun=0
+  var back = (dow + 6) % 7; // days since Monday
+  d.setUTCDate(d.getUTCDate() - back);
+  return d.toISOString().slice(0, 10);
+}
+function addDays(dateStr, n) {
+  var d = new Date(dateStr + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+// minutes between two local ISO timestamps (no offset) — parse as UTC to stay DST-free
+function tsMin(ts) {
+  var m = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) / 60000;
+}
+function hmOf(ts) { return ts.slice(11, 16); }
+
+// Group punches into shifts per (name, businessDate).
+// Returns { shifts: [{name, date, inTs, outTs|null, assumed}], openByKey: {name|date: inTs} }
+function buildShifts(punches) {
+  var groups = {};
+  punches.forEach(function (p) {
+    var k = p[0] + "|" + p[1];
+    (groups[k] = groups[k] || []).push(p[2]);
+  });
+  var shifts = [], open = {};
+  Object.keys(groups).forEach(function (k) {
+    var parts = k.split("|"), name = parts[0], date = parts[1];
+    var list = groups[k].slice().sort();
+    for (var i = 0; i < list.length; i += 2) {
+      var inTs = list[i], outTs = (i + 1 < list.length) ? list[i + 1] : null;
+      var assumed = false;
+      if (!outTs && dowOf(date) === 6) { // Saturday assumption
+        var inMin = tsMin(inTs) % 1440;
+        if (inMin < 15 * 60) outTs = date + "T18:00:00";
+        else outTs = addDays(date, 1) + "T02:00:00";
+        assumed = true;
+      }
+      if (!outTs) open[k] = inTs;
+      shifts.push({ name: name, date: date, inTs: inTs, outTs: outTs, assumed: assumed });
+    }
+  });
+  shifts.sort(function (a, b) { return a.inTs < b.inTs ? -1 : 1; });
+  return { shifts: shifts, open: open };
+}
+
+function shiftHours(sh) {
+  if (!sh.outTs) return 0;
+  return (tsMin(sh.outTs) - tsMin(sh.inTs)) / 60;
+}
+
+// Per-employee week summary. weekStart = Monday YYYY-MM-DD.
+// Returns { name, hours, w2Hours, cashHours, w2Pay, cashPay, totalPay, days:[{date, hours, shifts:[...] }] , taqDays }
+function weekSummary(shifts, weekStart) {
+  var weekEnd = addDays(weekStart, 5); // Saturday
+  var byEmp = {};
+  shifts.forEach(function (sh) {
+    if (sh.date < weekStart || sh.date > weekEnd) return;
+    (byEmp[sh.name] = byEmp[sh.name] || []).push(sh);
+  });
+  var result = [];
+  EMP_ORDER.forEach(function (name) {
+    var list = byEmp[name];
+    if (!list) return;
+    var rate = RATES[name];
+    var daysMap = {};
+    list.forEach(function (sh) {
+      (daysMap[sh.date] = daysMap[sh.date] || []).push(sh);
+    });
+    var days = Object.keys(daysMap).sort().map(function (d) {
+      var hs = daysMap[d].reduce(function (s, sh) { return s + shiftHours(sh); }, 0);
+      return { date: d, hours: hs, shifts: daysMap[d] };
+    });
+    var hours = days.reduce(function (s, d) { return s + d.hours; }, 0);
+    var w2Pay = 0, cashPay = 0, w2Hours = 0, cashHours = 0, taqDays = 0;
+    if (rate.daily) {
+      days.forEach(function (d) {
+        if (d.hours <= 0) return;
+        var dow = dowOf(d.date);
+        var cap = (dow === 5 || dow === 6) ? 7.5 : 7;
+        var pay = rate.daily + Math.max(0, d.hours - cap) * 1500;
+        w2Pay += pay; w2Hours += d.hours; taqDays = w2Pay / rate.daily;
+      });
+    } else {
+      var acc = 0;
+      // chronological: days ascending, shifts in order
+      days.forEach(function (d) {
+        d.shifts.forEach(function (sh) {
+          var h = shiftHours(sh);
+          if (h <= 0) return;
+          var r = (rate.fri && dowOf(sh.date) === 5) ? rate.fri : rate.hourly;
+          var w2h = Math.max(0, Math.min(h, 40 - acc));
+          var ch = h - w2h;
+          acc += h;
+          w2Hours += w2h; cashHours += ch;
+          w2Pay += w2h * r; cashPay += ch * r;
+        });
+      });
+    }
+    result.push({
+      name: name, hours: hours, w2Hours: w2Hours, cashHours: cashHours,
+      w2Pay: round2(w2Pay / 100), cashPay: round2(cashPay / 100),
+      totalPay: round2((w2Pay + cashPay) / 100),
+      days: days, taqDays: taqDays, isDaily: !!rate.daily
+    });
+  });
+  return result;
+}
+
+function weekList(punches) {
+  var seen = {};
+  punches.forEach(function (p) { seen[mondayOf(p[1])] = 1; });
+  return Object.keys(seen).sort();
+}
+
+</script>
+<script>
+var DATA = null, CURWEEK = null;
+var DOW_KO = ["일","월","화","수","목","금","토"];
+
+function money(x) { return "$" + x.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function dateLabel(ds) {
+  var d = new Date(ds + "T12:00:00Z");
+  return d.getUTCFullYear() + "년 " + (d.getUTCMonth() + 1) + "월 " + d.getUTCDate() + "일(" + DOW_KO[d.getUTCDay()] + ")";
+}
+function mdLabel(ds) {
+  var d = new Date(ds + "T12:00:00Z");
+  return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " (" + DOW_KO[d.getUTCDay()] + ")";
+}
+function to12h(hm) {
+  var h = +hm.slice(0, 2), m = hm.slice(3, 5);
+  var ap = h >= 12 ? "PM" : "AM"; var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ":" + m + " " + ap;
+}
+function nowET() {
+  var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
+  return { date: o.year + "-" + o.month + "-" + o.day, min: (+o.hour % 24) * 60 + (+o.minute) };
+}
+
+function load() {
+  var U = "https://script.google.com/macros/s/AKfycbyZBlKZfAftGjR6jAEZtYxBwrCabKFWMvJoNQrueMrFrjHbxW-Ktzhyfrmx6klAB8rdlA/exec";
+  Promise.all([
+    fetch(U + "?full=1").then(function (r) { return r.json(); }),
+    fetch(U + "?full=overrides").then(function (r) { return r.json(); })
+  ]).then(function (res) {
+    DATA = { snapshot: res[0], overrides: res[1] };
+    var weeks = weekList(buildDataset(res[0], res[1]));
+    if (!CURWEEK || weeks.indexOf(CURWEEK) < 0) CURWEEK = weeks[weeks.length - 1];
+    render();
+  }).catch(function () {
+    var el = document.getElementById("err");
+    if (el) el.textContent = "새 데이터를 받아오지 못했어요 — 잠시 뒤 자동으로 다시 시도합니다.";
+    if (!DATA) document.getElementById("app").innerHTML = '<div class="loading">데이터를 불러오지 못했어요. 잠시 뒤 자동으로 다시 시도합니다…</div>';
+  });
+}
+
+function render() {
+  var res = DATA;
+  var ds = buildDataset(res.snapshot, res.overrides);
+  var built = buildShifts(ds);
+  var weeks = weekList(ds);
+  var sat = addDays(CURWEEK, 5);
+  var sum = weekSummary(built.shifts, CURWEEK);
+  var totPay = sum.reduce(function (s, e) { return s + e.totalPay; }, 0);
+  var totW2 = sum.reduce(function (s, e) { return s + e.w2Pay; }, 0);
+  var totCash = sum.reduce(function (s, e) { return s + e.cashPay; }, 0);
+  var totHrs = sum.reduce(function (s, e) { return s + e.hours; }, 0);
+  var now = nowET();
+  var html = "";
+
+  // week header
+  html += '<div class="card weekcard"><div><div class="weektitle">' + dateLabel(CURWEEK) + " ~ " + dateLabel(sat);
+  if (CURWEEK === weeks[weeks.length - 1]) html += '<span class="badge">이번 주</span>';
+  html += '</div><div class="weeksub">월요일 ~ 토요일 주급 정산 · 지급일: ' + mdLabel(sat) + '</div></div>';
+  html += '<div><div style="font-size:12px;color:#5c6a64;margin-bottom:4px;">지난 주</div><select id="weeksel">';
+  html += '<option value="">지난 주 선택…</option>';
+  weeks.slice().reverse().forEach(function (w) {
+    html += '<option value="' + w + '"' + (w === CURWEEK ? " selected" : "") + ">" + mdLabel(w) + " ~ " + mdLabel(addDays(w, 5)) + "</option>";
+  });
+  html += "</select></div></div>";
+
+  // notice
+  html += '<div class="card notice"><b>직원 공유 페이지</b> — 매장 펀치 데이터를 서버가 직접 읽어 보여줘서, 열 때마다 최신이에요. 시간이나 시급 수정은 원본 앱에서만 할 수 있어요.</div>';
+
+  // update line
+  var ga = res.snapshot.generated_at || "";
+  html += '<div class="updrow"><span class="dot"></span><span>마지막 업데이트 <b>' + esc(ga.slice(0, 10) + " " + ga.slice(11, 16)) + ' ET</b></span><button class="refresh" onclick="load()">새로고침</button><span class="err" id="err"></span></div>';
+
+  // now working
+  var openToday = Object.keys(built.open).filter(function (k) { return k.split("|")[1] === now.date; });
+  if (openToday.length) {
+    html += '<div class="panel"><h2>지금 근무 중 ' + openToday.length + '명</h2><div class="desc">출근 스탬프는 있는데 아직 퇴근 스탬프가 없어요. 마지막 업데이트 ' + mdLabel(now.date) + " " + esc(ga.slice(11, 16)) + ' 기준입니다.</div><div class="chips">';
+    openToday.forEach(function (k) {
+      var nm = k.split("|")[0];
+      html += '<span class="chip"><b>' + esc(nm) + "</b><span>" + hmOf(built.open[k]) + " 출근</span></span>";
+    });
+    html += "</div></div>";
+  }
+
+  // today's schedule
+  var schWeek = (res.overrides.schedule || {})[mondayOf(now.date)] || {};
+  var todaySch = schWeek[now.date] || {};
+  var names = Object.keys(todaySch);
+  if (names.length) {
+    var dn = new Date(now.date + "T12:00:00Z");
+    var en = dn.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    html += '<div class="sched"><h2>Today\'s Schedule<span>' + en + "</span></h2>";
+    var base = tsMin(now.date + "T00:00:00");
+    names.forEach(function (nm) {
+      var e = todaySch[nm];
+      if (e === "OFF") {
+        html += '<div class="srow"><span>' + esc(nm) + '</span><span class="st st-off">OFF</span></div>';
+        return;
+      }
+      var sMin = (+e.start.slice(0, 2)) * 60 + (+e.start.slice(3, 5));
+      var eMin = (+e.end.slice(0, 2)) * 60 + (+e.end.slice(3, 5));
+      var startAbs = base + sMin, endAbs = base + eMin + (eMin <= sMin ? 1440 : 0);
+      var nowAbs = base + now.min;
+      var dayShifts = built.shifts.filter(function (sh) { return sh.name === nm && sh.date === now.date; });
+      var badge;
+      if (!dayShifts.length) {
+        badge = nowAbs > startAbs + 15 ? '<span class="st st-noshow">No-show</span>' : '<span class="st st-up">Upcoming</span>';
+      } else {
+        var first = dayShifts[0], last = dayShifts[dayShifts.length - 1];
+        var inAbs = tsMin(first.inTs);
+        if (!last.outTs || last.assumed) {
+          badge = '<span class="st st-clock">On the Clock</span>';
+          if (inAbs > startAbs + 15) badge += ' <span class="st st-late">' + Math.round(inAbs - startAbs) + " min late</span>";
+          badge += ' <span class="stime">in ' + to12h(hmOf(first.inTs)) + "</span>";
+        } else {
+          badge = '<span class="st st-done">Done</span>';
+          var outAbs = tsMin(last.outTs);
+          if (outAbs < endAbs - 20) badge += ' <span class="st st-late">early leave</span>';
+          badge += ' <span class="stime">in ' + to12h(hmOf(first.inTs)) + " · out " + to12h(hmOf(last.outTs)) + "</span>";
+        }
+      }
+      html += '<div class="srow"><span>' + esc(nm) + ' <span class="stime">' + to12h(e.start) + " – " + to12h(e.end) + "</span></span><span>" + badge + "</span></div>";
+    });
+    html += "</div>";
+  }
+
+  // employees
+  html += '<div style="font-size:15px;font-weight:700;margin:4px 0 10px;">직원별 주급 요약</div>';
+  sum.forEach(function (e, idx) {
+    html += '<div class="emp"><div class="emphead" onclick="toggleDetail(' + idx + ')"><span class="empname">' + esc(e.name);
+    if (e.isDaily) html += '<span class="empbadge">일당제</span>';
+    else {
+      var r = RATES[e.name];
+      html += '<span class="empbadge">시급 $' + (r.hourly / 100) + (r.fri ? " · 금 $" + (r.fri / 100) : "") + "</span>";
+    }
+    html += '</span><span class="emptotal">' + money(e.totalPay) + "</span></div>";
+    html += '<div class="emprows"><span>W2 지급 <b>' + money(e.w2Pay) + "</b> (" + e.w2Hours.toFixed(2) + '시간)</span><span>현금 지급 <b>' + money(e.cashPay) + "</b> (" + e.cashHours.toFixed(2) + "시간)</span>";
+    if (e.isDaily) html += "<span>(" + e.taqDays.toFixed(2) + "일분)</span>";
+    html += "</div>";
+    html += '<div class="detail" id="detail' + idx + '">';
+    e.days.forEach(function (d) {
+      var parts = d.shifts.map(function (sh) {
+        var s = hmOf(sh.inTs) + " – " + (sh.outTs ? hmOf(sh.outTs) : "근무 중");
+        if (sh.assumed) s += '<span class="assume">퇴근 가정</span>';
+        return s;
+      }).join(" · ");
+      html += '<div class="drow"><span>' + mdLabel(d.date) + '</span><span>' + parts + '</span><span class="dh">' + (d.hours > 0 ? d.hours.toFixed(2) + "시간" : "") + "</span></div>";
+    });
+    html += "</div></div>";
+  });
+
+  // totals
+  html += '<div class="total"><div class="t1">전체 합계 · 총 근무시간 ' + totHrs.toFixed(2) + "시간 · " + sum.length + '명</div><div class="t2">' + money(totPay) + '</div><div class="trow"><span>W2 지급</span><span>' + money(totW2) + '</span></div><div class="trow"><span>현금 지급</span><span>' + money(totCash) + "</span></div></div>";
+
+  // rules
+  html += '<div class="card rules"><b style="color:#0f5e52;">계산 규칙</b><br>시급 직원은 주 40시간까지 W2, 초과분은 현금으로 계산해요. Taquesia Wilcox는 일당 $150 (월~목 그날 총 7시간, 금~토 7.5시간까지 포함 · 초과분은 시간당 $15 추가 · 전부 W2). Robin Furby-Williams는 금요일 근무만 시급 $15, 나머지는 $14예요. 토요일에 퇴근 스탬프가 없으면 오전 출근은 18:00, 야간 출근은 다음 날 02:00 퇴근으로 가정해요 (실제 스탬프가 찍히면 그걸로 바뀌어요). 퇴근 스탬프가 없는 근무는 급여에 들어가지 않아요.</div>';
+
+  document.getElementById("app").innerHTML = html;
+  var sel = document.getElementById("weeksel");
+  if (sel) sel.addEventListener("change", function () { if (this.value) { CURWEEK = this.value; render(); } });
+}
+
+function toggleDetail(i) {
+  var el = document.getElementById("detail" + i);
+  if (el) el.style.display = el.style.display === "block" ? "none" : "block";
+}
+
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
