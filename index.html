@@ -32,6 +32,9 @@
   .sched { background: #fff; border: 1px solid #dde5e1; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
   .sched h2 { font-size: 16px; margin-bottom: 10px; }
   .sched h2 span { color: #5c6a64; font-size: 13px; font-weight: 400; margin-left: 8px; }
+  .sched h2 { display: flex; align-items: center; }
+  .sched h2 .snav { margin-left: auto; display: inline-flex; gap: 6px; }
+  .snav button { border: 1px solid #c9d4cf; background: #fff; border-radius: 9px; padding: 4px 11px; font-size: 13px; font-weight: 700; color: #0f5e52; cursor: pointer; }
   .srow { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #eef2f0; font-size: 14px; gap: 8px; flex-wrap: wrap; }
   .srow:first-of-type { border-top: none; }
   .stime { color: #5c6a64; font-size: 12.5px; }
@@ -227,6 +230,9 @@ function weekList(punches) {
 </script>
 <script>
 var DATA = null, CURWEEK = null;
+var SCHDATE = null;
+function schNav(d) { SCHDATE = addDays(SCHDATE || nowET().date, d); render(); }
+function schToday() { SCHDATE = null; render(); }
 var DOW_KO = ["일","월","화","수","목","금","토"];
 
 function money(x) { return "$" + x.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
@@ -316,15 +322,18 @@ function render() {
     html += "</div></div>";
   }
 
-  // today's schedule
-  var schWeek = (res.overrides.schedule || {})[mondayOf(now.date)] || {};
-  var todaySch = schWeek[now.date] || {};
+  // schedule — business today by default; ◀ ▶ buttons view other days
+  var viewDate = SCHDATE || now.date;
+  var schWeek = (res.overrides.schedule || {})[mondayOf(viewDate)] || {};
+  var todaySch = schWeek[viewDate] || {};
   var names = Object.keys(todaySch);
-  if (names.length) {
-    var dn = new Date(now.date + "T12:00:00Z");
+  if (names.length || SCHDATE) {
+    var dn = new Date(viewDate + "T12:00:00Z");
     var en = dn.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-    html += '<div class="sched"><h2>Today\'s Schedule<span>' + en + "</span></h2>";
-    var base = tsMin(now.date + "T00:00:00");
+    html += '<div class="sched"><h2>' + (viewDate === now.date ? "Today's Schedule" : "Schedule") + '<span>' + en + '</span><span class="snav"><button onclick="schNav(-1)">◀</button>' + (viewDate !== now.date ? '<button onclick="schToday()">Today</button>' : "") + '<button onclick="schNav(1)">▶</button></span></h2>';
+    if (!names.length) html += '<div class="srow"><span class="stime">No schedule for this day</span></div>';
+    var base = tsMin(viewDate + "T00:00:00");
+    var nowAbs = tsMin(now.date + "T00:00:00") + now.min;
     names.forEach(function (nm) {
       var e = todaySch[nm];
       if (e === "OFF") {
@@ -334,8 +343,7 @@ function render() {
       var sMin = (+e.start.slice(0, 2)) * 60 + (+e.start.slice(3, 5));
       var eMin = (+e.end.slice(0, 2)) * 60 + (+e.end.slice(3, 5));
       var startAbs = base + sMin, endAbs = base + eMin + (eMin <= sMin ? 1440 : 0);
-      var nowAbs = base + now.min;
-      var dayShifts = built.shifts.filter(function (sh) { return sh.name === nm && sh.date === now.date; });
+      var dayShifts = built.shifts.filter(function (sh) { return sh.name === nm && sh.date === viewDate; });
       var badge;
       if (!dayShifts.length) {
         badge = nowAbs > startAbs + 15 ? '<span class="st st-noshow">No-show</span>' : '<span class="st st-up">Upcoming</span>';
