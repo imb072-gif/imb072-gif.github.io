@@ -247,7 +247,13 @@ function to12h(hm) {
 function nowET() {
   var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
   var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
-  return { date: o.year + "-" + o.month + "-" + o.day, min: (+o.hour % 24) * 60 + (+o.minute) };
+  var date = o.year + "-" + o.month + "-" + o.day;
+  var min = (+o.hour % 24) * 60 + (+o.minute);
+  // Business day rolls over at 4:00 AM ET: before 4 AM the night shift
+  // still belongs to the previous date, so keep showing that date
+  // (minutes keep counting past 1440 so shift-time comparisons hold).
+  if (min < 240) { date = addDays(date, -1); min += 1440; }
+  return { date: date, min: min };
 }
 
 function load() {
